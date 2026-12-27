@@ -94,7 +94,7 @@ details.ed summary{cursor:pointer;font-size:15px;font-weight:600;padding:2px 0}d
 <button id="hlen" type="button">Remaining by length</button><button id="hlet" type="button">Remaining by first letter</button><button id="hboth" type="button">Remaining by both</button><button id="rev" type="button">Reveal remaining words</button>
 <div id="hout"></div><div id="missed"></div></details>
 <hr>
-<p class="sub" id="daily-info" role="status" style="text-align:center"></p>
+<p class="sub" id="daily-info" hidden role="status" style="text-align:center"></p>
 <div class="tools"><button id="bimp" type="button" aria-expanded="false">Manual import</button><button id="bmk" type="button" aria-expanded="false">Make your own puzzle</button></div>
 <dialog class="ed pop resetpop" id="preset" aria-labelledby="reset-title" aria-describedby="reset-description"><div class="pophead"><strong id="reset-title">Reset score?</strong></div><p class="sub" id="reset-description">Clear all submitted words and reset your score to 0?</p><div class="reset-actions"><button class="x" type="button" autofocus>Cancel</button><button id="confirm-reset" type="button">Reset score</button></div></dialog>
 <dialog class="ed pop" id="pimp"><div class="pophead"><strong>Import a puzzle</strong><button class="x" type="button">Close</button></div>
@@ -222,7 +222,7 @@ function saveEd(){
  if(!good.length){m.textContent='Add at least one valid word: 4+ letters, using the centre letter and only your seven letters.';return}
  cancelDailyLoad();P[0]={c,o,w:good,custom:true,gen:pendingGen,manualDay:puzzleDay()};pendingGen=null;st[0]={found:[],rev:false};
  try{localStorage.setItem('wh-custom',JSON.stringify(P[0]));localStorage.removeItem('wh-use-daily')}catch(e){}
- fillEd();setPuzzle(0);showSource();
+ fillEd();setPuzzle(0);showPuzzleDate();
  m.textContent=good.length+' words added.'+(bad.length?' Skipped (invalid): '+bad.join(', ').toLowerCase()+'.':'');
  window.scrollTo(0,0);
 }
@@ -256,10 +256,10 @@ function readPuzzle(raw){
     gen>w.reduce((t,x)=>t+pts(p,x),0))throw Error('Invalid totals');
  return p;
 }
-function showSource(note=''){
- const p=P[0];
- const label=p.date?'NYT Bee · '+p.date:p.manualDay?'Local puzzle':'Practice puzzle';
- $('daily-info').textContent=label+(note?' · '+note:'');
+function showPuzzleDate(date=''){
+ const info=$('daily-info');
+ info.textContent=date;
+ info.hidden=!date;
 }
 let dailyRequest=null;
 function cancelDailyLoad(){
@@ -286,7 +286,7 @@ async function loadDaily(){
   if(P[0].date>p.date)throw Error('Older file');
   const same=P[0].c===p.c&&P[0].w.length===p.w.length&&p.w.every(w=>P[0].w.includes(w));
   if(!same&&(busy||shuffling||txt||st[0].found.length||st[0].rev)){
-   showSource('A new puzzle is available. Refresh the page when you’re ready to switch.');
+   showPuzzleDate();
    return;
   }
   P[0]=p;
@@ -296,10 +296,10 @@ async function loadDaily(){
   try{
    localStorage.setItem('wh-daily',JSON.stringify(raw));
   }catch(e){}
-  showSource(p.date<puzzleDay()?'Latest available puzzle':'');
+  showPuzzleDate(p.date);
  }catch(e){
   if(dailyRequest!==request)return;
-  showSource('Daily update unavailable. Manual import is available.');
+  showPuzzleDate();
  }finally{
   clearTimeout(timer);
   if(dailyRequest===request)cancelDailyLoad();
@@ -412,7 +412,7 @@ function genNeed(p){const t=p.w.reduce((a,w)=>a+pts(p,w),0);return Math.ceil((p.
 function showGenius(){const g=$('gen');g.classList.remove('show');void g.offsetWidth;g.classList.add('show');const l=$('lockrow');l.classList.add('fade');setTimeout(()=>{if(l.classList.contains('fade'))l.hidden=true},400)}
 fillEd();
 setPuzzle(0);
-showSource();
+showPuzzleDate();
 loadDaily();
 </script>
 </body>
