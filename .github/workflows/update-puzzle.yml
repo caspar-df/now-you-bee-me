@@ -1,8 +1,8 @@
 name: Daily puzzle and GitHub Pages
 
 on:
-    schedule:
-    - cron: '55 19 * * *'
+  schedule:
+    - cron: '45 14 * * *'
   workflow_dispatch:
   push:
     branches: [main]
