@@ -1,5 +1,4 @@
 <!doctype html>
-<!-- made with Claude -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -53,10 +52,12 @@ dialog.pop{margin:auto;background:var(--bg);color:var(--fg);border:1px solid var
 dialog.pop::backdrop{background:rgba(0,0,0,.5)}
 .pophead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.pophead strong{font-size:16px}
 .pop .x{margin:0;background:transparent;color:var(--fg);border:1px solid var(--line);padding:6px 14px}
+dialog.resetpop{box-sizing:border-box;width:min(380px,calc(100vw - 32px))}.reset-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}.ed .reset-actions button{box-sizing:border-box;width:100%;min-width:0;min-height:40px;margin:0;padding:8px 12px;line-height:1.4}
 .ctl{display:flex;gap:8px;justify-content:center;margin-bottom:16px}
 .ctl button.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
 .found{border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left}
 .found h2{font-size:14px;margin:0 0 8px;color:var(--mut);font-weight:600}
+.foundhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.foundhead h2{margin:0}.foundhead button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--fg);padding:5px 10px;cursor:pointer;white-space:nowrap}
 #list{display:block;column-width:110px;column-gap:16px;text-transform:capitalize;min-height:24px}#list span{display:block;break-inside:avoid;margin-bottom:4px}
 #list .pg{font-weight:700;color:var(--hl)}
 .reveal{margin-top:12px;background:none;border:0;color:var(--mut);text-decoration:underline;font:inherit;cursor:pointer}
@@ -65,6 +66,10 @@ dialog.pop::backdrop{background:rgba(0,0,0,.5)}
 details.ed summary{cursor:pointer;font-size:15px;font-weight:600;padding:2px 0}details.ed[open] summary{margin-bottom:6px}.ed button{margin-right:6px}.mode{display:block;font-size:14px;color:var(--mut);margin:0 0 10px;cursor:pointer}
 .ed input[type="checkbox"]{width:auto;margin:0;padding:0;flex:none}.ed label.mode{display:flex;align-items:center;gap:6px;margin:0 0 10px}
 #hout{margin-top:12px;overflow-x:auto}#hout table{border-collapse:collapse;margin:0 auto;font-size:14px}#hout th,#hout td{border:1px solid var(--line);padding:6px 10px;text-align:center}#hout th{color:var(--mut);font-weight:600}
+.tools #today{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.tools #today:disabled{opacity:.75;cursor:progress}
+#solver-status:empty{display:none}
+#solver-status{margin:8px 0 12px;color:var(--fg);font-size:14px}
 </style>
 </head>
 <body>
@@ -86,24 +91,19 @@ details.ed summary{cursor:pointer;font-size:15px;font-weight:600;padding:2px 0}d
 <label class="mode" id="lockrow"><input type="checkbox" id="lock"> No 4-letter words until Genius</label>
 </div>
 <div class="right">
-<div class="found"><h2 id="cnt"></h2><div id="list"></div></div>
+<div class="found"><div class="foundhead"><h2 id="cnt"></h2><button id="reset" type="button" aria-label="Clear submitted words and reset score">Reset score</button></div><div id="list"></div></div>
 </div></div>
 <details class="found ed" id="dhint"><summary>Hints</summary>
 <label class="mode"><input type="checkbox" id="hpre"> Use first two letters instead of one</label>
 <button id="hlen" type="button">Remaining by length</button><button id="hlet" type="button">Remaining by first letter</button><button id="hboth" type="button">Remaining by both</button><button id="rev" type="button">Reveal remaining words</button>
 <div id="hout"></div><div id="missed"></div></details>
 <hr>
-<div class="tools"><button id="bimp" type="button" aria-expanded="false">Import</button><button id="bmk" type="button" aria-expanded="false">Make your own puzzle</button></div>
+<p class="sub" id="daily-info" role="status" style="text-align:center"></p>
+<div class="tools"><button id="today" type="button" title="Load the latest puzzle from this website">Load daily puzzle</button><button id="bimp" type="button" aria-expanded="false">Manual import</button><button id="bmk" type="button" aria-expanded="false">Make your own puzzle</button></div>
+<dialog class="ed pop resetpop" id="preset" aria-labelledby="reset-title" aria-describedby="reset-description"><div class="pophead"><strong id="reset-title">Reset score?</strong></div><p class="sub" id="reset-description">Clear all submitted words and reset your score to 0?</p><div class="reset-actions"><button class="x" type="button" autofocus>Cancel</button><button id="confirm-reset" type="button">Reset score</button></div></dialog>
 <dialog class="ed pop" id="pimp"><div class="pophead"><strong>Import a puzzle</strong><button class="x" type="button">Close</button></div>
-<details class="sc sub2" id="dimp" open><summary>From sbsolver.com</summary>
-<p class="sub">1. Open <a href="https://www.sbsolver.com/answers/" target="_blank" rel="noopener">sbsolver.com/answers</a>. 2. Select all the text on the page (Ctrl/Cmd+A) and copy it. 3. Press “Paste and import”. If your browser blocks that, paste the text into the box below and press it again.</p>
-<details class="sc"><summary>Shortcut: copy the page with a bookmark</summary>
-<p class="sub">Make a browser bookmark called “Copy bee page” and paste the code below as its address. On sbsolver.com/answers, click that bookmark to copy the page, then come back here and press “Paste and import”.</p>
-<textarea id="bm" readonly rows="3">javascript:(function(){var t=document.body.innerText;function d(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}if(navigator.clipboard&amp;&amp;navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(d)}else d()})();</textarea>
-<button id="ebmc" type="button">Copy bookmark code</button></details>
-<label for="ei">Pasted page text</label><textarea id="ei" rows="4"></textarea>
-<button id="epaste">Paste and import</button><div id="imsg"></div></details>
-<details class="sc sub2" id="dbee"><summary>From nytbee.com</summary>
+<div id="solver-status" role="status" aria-live="polite"></div>
+<details class="sc sub2" id="dbee" open><summary>From nytbee.com</summary>
 <p class="sub">1. Open <a href="https://nytbee.com/" target="_blank" rel="noopener">nytbee.com</a> and click “Show Answers” so the list appears. 2. Select all the text on the page (Ctrl/Cmd+A) and copy it. 3. Press “Paste and import”. If your browser blocks that, paste the text into the box below and press it again.</p>
 <details class="sc"><summary>Shortcut: copy the page with a bookmark</summary>
 <p class="sub">Make a browser bookmark called “Copy bee page” and paste the code below as its address. On nytbee.com, click “Show Answers”, then click that bookmark to copy the page. Come back here and press “Paste and import”.</p>
@@ -111,6 +111,14 @@ details.ed summary{cursor:pointer;font-size:15px;font-weight:600;padding:2px 0}d
 <button id="ebmc2" type="button">Copy bookmark code</button></details>
 <label for="ebi">Pasted page text</label><textarea id="ebi" rows="4"></textarea>
 <button id="bpaste" type="button">Paste and import</button><div id="bmsg"></div></details>
+<details class="sc sub2" id="dimp"><summary>From sbsolver.com</summary>
+<p class="sub">1. Open <a href="https://www.sbsolver.com/answers/" target="_blank" rel="noopener">sbsolver.com/answers</a>. 2. Select all the text on the page (Ctrl/Cmd+A) and copy it. 3. Press “Paste and import”. If your browser blocks that, paste the text into the box below and press it again.</p>
+<details class="sc"><summary>Shortcut: copy the page with a bookmark</summary>
+<p class="sub">Make a browser bookmark called “Copy bee page” and paste the code below as its address. On sbsolver.com/answers, click that bookmark to copy the page, then come back here and press “Paste and import”.</p>
+<textarea id="bm" readonly rows="3">javascript:(function(){var t=document.body.innerText;function d(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}if(navigator.clipboard&amp;&amp;navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(d)}else d()})();</textarea>
+<button id="ebmc" type="button">Copy bookmark code</button></details>
+<label for="ei">Pasted page text</label><textarea id="ei" rows="4"></textarea>
+<button id="epaste">Paste and import</button><div id="imsg"></div></details>
 </dialog>
 <dialog class="ed pop" id="pmk"><div class="pophead"><strong>Make your own puzzle</strong><button class="x" type="button">Close</button></div>
 <label for="ec">Centre letter (required in every word)</label><input id="ec" maxlength="1" autocomplete="off">
@@ -124,7 +132,7 @@ details.ed summary{cursor:pointer;font-size:15px;font-weight:600;padding:2px 0}d
 const P=[];
 P.push({c:'A',o:'PLYING'.split(''),w:['PLAY','PLAN','PLAIN','PLAYING'],custom:true});
 const st=P.map(()=>({found:[],rev:false}));
-let cur=0,txt='',order=[],busy=false;
+let cur=0,txt='',order=[],busy=false,rejectTimer=null;
 const $=id=>document.getElementById(id);
 const all=p=>new Set([p.c,...p.o]);
 const isPg=(p,w)=>[...all(p)].every(l=>w.includes(l));
@@ -169,7 +177,15 @@ function render(){
 }
 function add(l){if(!busy&&txt.length<20){txt+=l;render()}}
 function del(){if(busy)return;txt=txt.slice(0,-1);render()}
-function reject(m,soft){toast(m);const e=$('entry');e.classList.add('shake');if(soft)e.classList.add('soft');busy=true;setTimeout(()=>{e.classList.remove('shake','soft');txt='';busy=false;render()},400)}
+function reject(m,soft){toast(m);const e=$('entry');e.classList.add('shake');if(soft)e.classList.add('soft');busy=true;rejectTimer=setTimeout(()=>{rejectTimer=null;e.classList.remove('shake','soft');txt='';busy=false;render()},400)}
+function resetProgress(){
+ clearTimeout(rejectTimer);rejectTimer=null;busy=false;txt='';
+ st[cur]={found:[],rev:false};
+ $('entry').classList.remove('shake','soft');
+ $('gen').classList.remove('show');
+ const l=$('lockrow');l.hidden=false;l.classList.remove('fade');
+ render();toast('Score reset');
+}
 function submit(){
  const p=P[cur],s=st[cur];
  if(busy)return;
@@ -189,7 +205,8 @@ function submit(){
  txt='';render();
  if(s.found.length===p.w.length){toast('All words found!');playWin()}
 }
-$('del').onclick=del;$('shuf').onclick=shuffle;$('ent').onclick=submit;
+$('del').onclick=del;$('shuf').onclick=shuffle;$('ent').onclick=submit;$('reset').onclick=()=>{cancelDailyLoad();$('preset').showModal()};
+$('confirm-reset').onclick=()=>{$('preset').close();resetProgress()};
 $('rev').onclick=()=>{st[cur].rev=true;render()};
 document.addEventListener('keydown',e=>{
  if(isText(e.target)||document.querySelector('dialog[open]')||e.metaKey||e.ctrlKey||e.altKey)return;
@@ -208,9 +225,9 @@ function saveEd(){
  const set=new Set([c,...o]),good=[],bad=[];
  [...new Set($('ew').value.toUpperCase().split(/[^A-Z]+/).filter(Boolean))].forEach(w=>(w.length>=4&&w.includes(c)&&[...w].every(l=>set.has(l))?good:bad).push(w));
  if(!good.length){m.textContent='Add at least one valid word: 4+ letters, using the centre letter and only your seven letters.';return}
- P[0]={c,o,w:good,custom:true,gen:pendingGen};pendingGen=null;st[0]={found:[],rev:false};
- try{localStorage.setItem('wh-custom',JSON.stringify(P[0]))}catch(e){}
- fillEd();setPuzzle(0);
+ cancelDailyLoad();P[0]={c,o,w:good,custom:true,gen:pendingGen,manualDay:puzzleDay()};pendingGen=null;st[0]={found:[],rev:false};
+ try{localStorage.setItem('wh-custom',JSON.stringify(P[0]));localStorage.removeItem('wh-use-daily')}catch(e){}
+ fillEd();setPuzzle(0);showSource();
  m.textContent=good.length+' words added.'+(bad.length?' Skipped (invalid): '+bad.join(', ').toLowerCase()+'.':'');
  window.scrollTo(0,0);
 }
@@ -226,24 +243,114 @@ function parseImport(t){
  const tie=[...best.s].filter(l=>l!==c&&best.ws.filter(w=>w.includes(l)).length===n);
  return {c,o:[...best.s].filter(l=>l!==c),ws:best.ws.filter(w=>w.includes(c)),tie:tie.length?tie:null};
 }
+// The GitHub workflow publishes a plain JSON file beside this page.
+function puzzleDay(){
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');
+}
+function readPuzzle(raw){
+ const {date,centre:c,letters,words:w,genius:gen}=raw;
+ if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>puzzleDay()||
+    new Date(date+'T00:00:00Z').toISOString().slice(0,10)!==date)throw Error('Invalid date');
+ if(typeof c!=='string'||!/^[A-Z]$/.test(c)||typeof letters!=='string'||!/^[A-Z]{6}$/.test(letters)||
+    new Set(c+letters).size!==7||!Array.isArray(w)||w.length<4||w.length>500||
+    new Set(w).size!==w.length||!w.every(x=>typeof x==='string'&&/^[A-Z]{4,20}$/.test(x)&&
+      x.includes(c)&&[...x].every(l=>(c+letters).includes(l))))throw Error('Invalid puzzle');
+ const p={c,o:[...letters],w,gen,date,custom:true};
+ if(!w.some(x=>isPg(p,x))||!Number.isInteger(gen)||gen<1||
+    gen>w.reduce((t,x)=>t+pts(p,x),0))throw Error('Invalid totals');
+ return p;
+}
+function showSource(note=''){
+ const p=P[0];
+ const label=p.date?'NYT Bee · '+p.date:p.manualDay?'Local puzzle':'Practice puzzle';
+ $('daily-info').textContent=label+(note?' · '+note:'');
+}
+let dailyRequest=null;
+function cancelDailyLoad(){
+ if(!dailyRequest)return;
+ dailyRequest.abort();
+ dailyRequest=null;
+ $('today').disabled=false;
+ $('today').textContent='Load daily puzzle';
+}
+function openManualImport(message=''){
+ cancelDailyLoad();
+ $('dimp').open=false;
+ $('dbee').open=true;
+ $('solver-status').textContent=message;
+ if(!$('pimp').open)$('pimp').showModal();
+}
+async function loadDaily(automatic=false){
+ if(dailyRequest||automatic&&P[0].manualDay===puzzleDay())return;
+ const request=new AbortController();
+ dailyRequest=request;
+ $('today').disabled=true;
+ $('today').textContent='Loading…';
+ const timer=setTimeout(()=>request.abort(),12000);
+ try{
+  const response=await fetch('./puzzle.json',{cache:'no-store',signal:request.signal});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const raw=await response.json(),p=readPuzzle(raw);
+  if(dailyRequest!==request||request.signal.aborted)return;
+  if(P[0].date>p.date)throw Error('Older file');
+  const same=P[0].c===p.c&&P[0].w.length===p.w.length&&p.w.every(w=>P[0].w.includes(w));
+  if(!same&&(busy||shuffling||automatic&&(txt||st[0].found.length||st[0].rev))){
+   showSource('Daily puzzle available. Select Load daily puzzle to switch.');
+   return;
+  }
+  P[0]=p;
+  if(!same){st[0]={found:[],rev:false};setPuzzle(0)}
+  else render();
+  fillEd();
+  try{
+   localStorage.setItem('wh-daily',JSON.stringify(raw));
+   if(!automatic)localStorage.setItem('wh-use-daily',puzzleDay());
+  }catch(e){}
+  showSource(p.date<puzzleDay()?'Latest available puzzle':'');
+  if(!automatic)toast(same?'Already loaded':'Daily puzzle loaded');
+ }catch(e){
+  if(dailyRequest!==request)return;
+  showSource('Daily update unavailable. Manual import is available.');
+  if(!automatic)openManualImport('Couldn’t load the daily puzzle. Try a manual import below.');
+ }finally{
+  clearTimeout(timer);
+  if(dailyRequest===request)cancelDailyLoad();
+ }
+}
+$('today').onclick=()=>loadDaily();
 function doImport(){
  const r=parseImport($('ei').value),m=$('imsg');
  if(!r){m.textContent='Could not find a puzzle. Copy the whole answers page, including a pangram (a word that uses all seven letters), and try again.';return}
  $('ec').value=r.c;$('eo').value=r.o.join('');$('ew').value=r.ws.join('\n');
  saveEd();
  m.textContent='Imported '+r.ws.length+' words. Letters: '+r.c+' (centre) + '+r.o.join(' ')+'.'+(r.tie?' The centre letter could also be '+r.tie.join(' or ')+'. If the puzzle looks wrong, change it in the editor below and press Play.':' Check that the centre letter matches the game.');
+ $('ei').value='';
  $('pimp').close();
  toast('Imported '+r.ws.length+' words');
 }
-try{const s=JSON.parse(localStorage.getItem('wh-custom'));if(s&&s.c&&s.o&&s.o.length===6&&s.w&&s.w.length)P[0]={c:s.c,o:s.o,w:s.w,custom:true,gen:s.gen}}catch(e){}
+// Keep a manual puzzle for the day it was selected. Cache the last good daily separately.
+try{
+ const s=JSON.parse(localStorage.getItem('wh-custom'));
+ if(s&&s.c&&Array.isArray(s.o)&&s.o.length===6&&Array.isArray(s.w)&&s.w.length)
+  P[0]={c:s.c,o:s.o,w:s.w,custom:true,gen:s.gen,manualDay:s.manualDay||'legacy'};
+ if(P[0].manualDay!==puzzleDay()||localStorage.getItem('wh-use-daily')===puzzleDay()){
+  const cached=localStorage.getItem('wh-daily');
+  if(cached)P[0]=readPuzzle(JSON.parse(cached));
+ }
+}catch(e){}
 [['ebmc','bm','imsg'],['ebmc2','bm2','bmsg']].forEach(([bt,ta,msg])=>{$(bt).onclick=()=>{const b=$(ta);b.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}$(msg).textContent=ok?'Bookmark code copied. Paste it as the address of a new bookmark.':'Select the code above and copy it by hand.'}});
-$('epaste').onclick=async()=>{try{$('ei').value=await navigator.clipboard.readText()}catch(e){if(!$('ei').value.trim()){$('imsg').textContent='The browser blocked reading your clipboard here. Paste the text into the box, then press Paste and import again.';return}}doImport()};
+$('epaste').onclick=async()=>{if($('ei').value.trim()){doImport();return}try{$('ei').value=await navigator.clipboard.readText()}catch(e){if(!$('ei').value.trim()){$('imsg').textContent='The browser blocked reading your clipboard here. Paste the text into the box, then press Paste and import again.';return}}doImport()};
 function parseBee(t){
  const low=t.toLowerCase(),a=low.indexOf('official answers');
  if(a<0)return null;
  let b=low.length;
  ['not in official answer list','number of pangrams','valid dictionary words not in'].forEach(k=>{const i=low.indexOf(k,a);if(i>=0&&i<b)b=i});
- const r=parseImport(t.slice(a,b));
+ const block=t.slice(a,b);
+ const links=[...block.matchAll(/\b([a-z]{4,20})\s*↗/gi)].map(m=>m[1]);
+ const r=parseImport(links.length>=4?links.join(' '):block);
+ const count=t.match(/number of answers:?\s*(\d+)/i);
+ if(count&&r&&r.ws.length!==+count[1])return null;
  if(r){const g=t.match(/points needed for genius:?\s*(\d+)/i);r.gen=g?+g[1]:null}
  return r;
 }
@@ -252,13 +359,14 @@ function doImportBee(){
  if(!r){m.textContent='Could not find the answer list. On nytbee.com, click \u201cShow Answers\u201d, then copy the whole page again.';return}
  $('ec').value=r.c;$('eo').value=r.o.join('');$('ew').value=r.ws.join('\n');
  pendingGen=r.gen||null;
+ $('ebi').value='';
  saveEd();
  m.textContent='Imported '+r.ws.length+' words. Letters: '+r.c+' (centre) + '+r.o.join(' ')+'.'+(r.tie?' The centre letter could also be '+r.tie.join(' or ')+'. If the puzzle looks wrong, change it in the editor below and press Play.':'')+(r.gen?' Genius is set to '+r.gen+' points, as given on nytbee.com.':'');
  $('pimp').close();
  toast('Imported '+r.ws.length+' words');
 }
 let pendingGen=null;
-$('bpaste').onclick=async()=>{try{$('ebi').value=await navigator.clipboard.readText()}catch(e){if(!$('ebi').value.trim()){$('bmsg').textContent='The browser blocked reading your clipboard here. Paste the text into the box, then press Paste and import again.';return}}doImportBee()};
+$('bpaste').onclick=async()=>{if($('ebi').value.trim()){doImportBee();return}try{$('ebi').value=await navigator.clipboard.readText()}catch(e){if(!$('ebi').value.trim()){$('bmsg').textContent='The browser blocked reading your clipboard here. Paste the text into the box, then press Paste and import again.';return}}doImportBee()};
 lock=true;try{const v=localStorage.getItem('wh-lock');if(v!==null)lock=v==='1'}catch(e){}
 $('lock').checked=lock;
 $('lock').onchange=()=>{lock=$('lock').checked;try{localStorage.setItem('wh-lock',lock?'1':'')}catch(e){}render()};
@@ -309,7 +417,7 @@ $('scorebtn').onclick=()=>{tiersOn=!tiersOn;render()};
 document.addEventListener('click',e=>{if(tiersOn&&!e.target.closest('#scorebtn,#tiers')){tiersOn=false;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tiersOn){tiersOn=false;render()}});
 const tools=[['bimp','pimp'],['bmk','pmk']];
-tools.forEach(([b,p])=>{$(b).onclick=()=>{$(b).blur();if(p==='pimp')$('dimp').open=true;$(p).showModal()}});
+tools.forEach(([b,p])=>{$(b).onclick=()=>{$(b).blur();cancelDailyLoad();if(p==='pimp')openManualImport();else $(p).showModal()}});
 ['dimp','dbee'].forEach(id=>$(id).addEventListener('toggle',()=>{if($(id).open)['dimp','dbee'].filter(x=>x!==id).forEach(o=>{$(o).open=false})}));
 document.querySelectorAll('dialog.pop').forEach(d=>{d.querySelector('.x').onclick=()=>d.close();d.addEventListener('click',e=>{const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()})});
 function rankAt(p,sc){const t=p.w.reduce((a,w)=>a+pts(p,w),0),k=(p.gen?Math.min(1,p.gen/t):.7)/.7;let r=0;ranks.forEach((x,i)=>{if(sc>=Math.ceil(x[0]*k*t-1e-9))r=i});return r}
@@ -318,6 +426,8 @@ function genNeed(p){const t=p.w.reduce((a,w)=>a+pts(p,w),0);return Math.ceil((p.
 function showGenius(){const g=$('gen');g.classList.remove('show');void g.offsetWidth;g.classList.add('show');const l=$('lockrow');l.classList.add('fade');setTimeout(()=>{if(l.classList.contains('fade'))l.hidden=true},400)}
 fillEd();
 setPuzzle(0);
+showSource();
+loadDaily(true);
 </script>
 </body>
 </html>
