@@ -1,0 +1,77 @@
+name: Daily puzzle and GitHub Pages
+
+on:
+    schedule:
+    - cron: '0 15 * * *'
+      timezone: Asia/Kolkata
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - puzzle.json
+      - update_puzzle.py
+      - .github/workflows/update-puzzle.yml
+
+permissions: {}
+concurrency:
+  group: daily-puzzle-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      refresh: ${{ steps.refresh.outcome }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Fetch and verify the daily answers
+        id: refresh
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: python3 update_puzzle.py
+      - name: Validate puzzle before publishing
+        run: python3 update_puzzle.py --check
+      - name: Commit only an updated puzzle
+        if: steps.refresh.outcome == 'success'
+        run: |
+          git add -- puzzle.json
+          if ! git diff --cached --quiet -- puzzle.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update daily puzzle" -- puzzle.json
+            git push origin HEAD:main
+          fi
+      - name: Stage only the website and puzzle data
+        run: |
+          mkdir -p _site
+          cp index.html puzzle.json _site/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish site
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Report an unsuccessful daily refresh
+        if: needs.build.outputs.refresh == 'failure'
+        run: |
+          echo "::error::Daily refresh failed. Pages published the previous puzzle. Check the Fetch and verify step for details."
+          exit 1
