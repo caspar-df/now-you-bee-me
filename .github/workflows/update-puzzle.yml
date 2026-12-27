@@ -3,7 +3,6 @@ name: Daily puzzle and GitHub Pages
 on:
     schedule:
     - cron: '55 19 * * *'
-      timezone: Asia/Kolkata
   workflow_dispatch:
   push:
     branches: [main]
