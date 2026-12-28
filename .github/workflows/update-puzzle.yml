@@ -2,7 +2,8 @@ name: Daily puzzle and GitHub Pages
 
 on:
   schedule:
-    - cron: '30 11 * * *'
+    # 2:00 pm IST and a backup check at 5:00 pm IST (UTC cron).
+    - cron: '30 8,11 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -32,7 +33,6 @@ jobs:
           ref: main
       - name: Fetch and verify the daily answers
         id: refresh
-        if: github.event_name != 'push'
         continue-on-error: true
         run: python3 update_puzzle.py
       - name: Validate puzzle before publishing
